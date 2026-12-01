@@ -673,7 +673,7 @@
 				if (count > 0) {
 					var list = line_list(lines);
 					problems.push({
-						level: "info",
+						level: "warning",
 						lines: true,
 						text:
 							(count == 1 ? "1 empty node" : count + " empty nodes") +
@@ -750,7 +750,7 @@
 				}
 				if (q_lines.length > 0)
 					problems.push({
-						level: "info",
+						level: "warning",
 						lines: true,
 						text:
 							"C on " +
@@ -759,7 +759,7 @@
 					});
 				if (finite_lines.length > 0)
 					problems.push({
-						level: "info",
+						level: "warning",
 						lines: true,
 						text:
 							"C in an embedded clause on " +
@@ -774,7 +774,7 @@
 				for (var key in unsigned_lines)
 					if (unsigned_lines[key].length > 0)
 						problems.push({
-							level: "info",
+							level: "warning",
 							lines: true,
 							text:
 								"C on " +
@@ -817,7 +817,7 @@
 				});
 				if (blank_lines.length > 0)
 					problems.push({
-						level: "info",
+						level: "warning",
 						lines: true,
 						text:
 							"C' on " +
