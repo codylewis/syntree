@@ -162,9 +162,10 @@ function TreeNode() {
 	this.marked = false; // Drawn in red and bold as an empty node or a C missing a feature.
 }
 
-// A bracketed XP or head with nothing under it, like [D ]. An empty X' is fine.
+// A bracketed XP or head with nothing under it, like [D ]. An empty X' is fine, and so is a
+// landing site like [DP.a], which a phrase moves into.
 TreeNode.prototype.is_empty = function () {
-	return this.bracketed && !this.has_children && this.value.indexOf("'") == -1;
+	return this.bracketed && !this.has_children && this.value.indexOf("'") == -1 && this.label == null;
 };
 
 // A C head that doesn't say whether its clause is a question, like [C that] or [C_ that], or,
@@ -463,7 +464,7 @@ MovementLine.prototype.find_intervening_height = function () {
 	);
 };
 
-MovementLine.prototype.draw = function (ctx) {
+MovementLine.prototype.draw = function (ctx, font_size, hor_space) {
 	// Where two lines meet, they sit side by side, toward the way each one goes, so they don't
 	// overlap. A line with its spot to itself is in the middle.
 	var shift = this.leftwards ? -3 : 3;
@@ -476,7 +477,19 @@ MovementLine.prototype.draw = function (ctx) {
 
 	// The line stops at the base of the arrowhead, so it doesn't stick out past the point.
 	ctx.beginPath();
-	ctx.moveTo(tail_x, this.tail.y + padding_below_text);
+	if (this.tail.has_children) {
+		// A phrase's branches are right under its label, so its line leaves the side of the label
+		// toward the head and goes down just outside the phrase, in the space before the next one.
+		var t = this.tail;
+		var side = this.leftwards ? -1 : 1;
+		var label_edge = this.leftwards ? t.value_width / 2 : t.value_width / 2 + t.index_width;
+		var start_y = t.y - font_size / 2;
+		tail_x = t.x + side * ((this.leftwards ? t.left_width : t.right_width) + hor_space / 2);
+		ctx.moveTo(t.x + side * (label_edge + 3), start_y);
+		ctx.quadraticCurveTo(tail_x, start_y, tail_x, start_y + font_size);
+	} else {
+		ctx.moveTo(tail_x, this.tail.y + padding_below_text);
+	}
 	ctx.quadraticCurveTo(tail_x, this.bottom_y, (tail_x + this.dest_x) / 2, this.bottom_y);
 	ctx.quadraticCurveTo(this.dest_x, this.bottom_y, this.dest_x, base_y);
 	ctx.stroke();
@@ -726,7 +739,7 @@ function go(
 
 	root.draw(ctx, font_size, term_font, nonterm_font, color, term_lines);
 	for (var i = 0; i < movement_lines.length; i++)
-		if (movement_lines[i].should_draw) movement_lines[i].draw(ctx);
+		if (movement_lines[i].should_draw) movement_lines[i].draw(ctx, font_size, hor_space);
 
 	if (as_svg) return ctx.to_svg();
 	// Swap out the image
@@ -801,6 +814,14 @@ function parse(str) {
 			}
 		}
 	}
+	// A <a> on its own among a phrase's children, as in [DP [D' ...] <a>], marks the phrase as the
+	// tail, rather than a blank word under it.
+	if (n.children.length > 1 && n.tail == null)
+		n.children = n.children.filter(function (child) {
+			if (child.bracketed || child.value != "" || child.tail == null || n.tail != null) return true;
+			n.tail = child.tail;
+			return false;
+		});
 	return n;
 }
 

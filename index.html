@@ -416,7 +416,9 @@
 									as in NP^, to draw a triangle over its words. Write NP_i, NP_1
 									or DP_*i/j to draw an index. For a movement line, mark where the
 									phrase lands with a name, as in NP.a, and write &lt;a&gt; where it
-									came from. A node can have both, as in NP_i.a.
+									came from. A node can have both, as in NP_i.a. A &lt;a&gt; on its
+									own inside a phrase, as in [DP [D' ...] &lt;a&gt;], starts the line
+									at that phrase, and a landing site can be left empty, as in [DP.a].
 								</p>
 								<p>
 									This is a fork of
@@ -659,13 +661,13 @@
 				str = hide_features(str);
 
 				// XPs and heads with nothing under them are drawn in red in the tree, so they're
-				// only summed up here. An empty X' is fine.
+				// only summed up here. An empty X' is fine, and so is a landing site like [DP.a].
 				var empty = /\[([^\s\[\]]+)\s*\]/g;
 				var count = 0;
 				var lines = [];
 				var m;
 				while ((m = empty.exec(str))) {
-					if (m[1].indexOf("'") != -1) continue;
+					if (m[1].indexOf("'") != -1 || /\.[^\W_]+(?:_[^\s\[\]_.]+)?$/.test(m[1])) continue;
 					count++;
 					var at = text.substring(0, m.index).split("\n").length;
 					if (lines.indexOf(at) == -1) lines.push(at);
@@ -1224,7 +1226,8 @@
 			// Phrase skeletons for the \DP, \VP, ... shortcuts. DP, PP and TP are built from the
 			// smaller phrases so the phrases inside them always match their own shortcuts. NP has no
 			// shortcut of its own, since it only appears inside a DP. TP is named for its specifier,
-			// \TPDP or \TPCP. There's no bare \TP, since typing its P would build it before the rest
+			// \TPDP or \TPCP. \TPDP's specifier is an empty DP.a, for a DP that moves up from the
+			// VP, written there with <a>. There's no bare \TP, since typing its P would build it before the rest
 			// of the name could be typed. A CP, from \CP or in \TPCP, is left without a complement,
 			// and a | marks where the cursor goes, so the next shortcut, like \TPDP, can be typed
 			// right there. Until it is, the status warns about the blank.
@@ -1242,7 +1245,7 @@
 			function tp(spec) {
 				return "[TP " + spec + " [T' [T ] " + phrases.VP + "]]";
 			}
-			phrases.TPDP = tp(phrases.DP);
+			phrases.TPDP = tp("[DP.a]");
 			phrases.TPCP = tp(phrases.CP);
 
 			// Typing \0 gives ∅, an empty head, and typing \DP, \VP, \PP, \CP, \TPDP, \TPCP, \AdjP

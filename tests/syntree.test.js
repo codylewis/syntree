@@ -51,14 +51,24 @@ function svg_height(out) {
 	return Number(/^<svg [^>]*height="([\d.]+)"/.exec(out)[1]);
 }
 
-// The movement lines in an SVG: where each one starts and ends, and how low it dips.
+// The movement lines in an SVG: where each one starts and ends, and how low it dips. A line out
+// of a phrase starts with a turn from the side of its label, and side is the x it goes down at.
 function movement_curves(out) {
 	const curves = [];
 	const n = "([\\d.-]+)";
-	const re = new RegExp(`<path d="M${n} ${n}Q${n} ${n} ${n} ${n}Q${n} ${n} ${n} ${n}"`, "g");
+	const re = new RegExp(
+		`<path d="M${n} ${n}(?:Q${n} ${n} ${n} ${n})?Q${n} ${n} ${n} ${n}Q${n} ${n} ${n} ${n}"`,
+		"g"
+	);
 	let m;
 	while ((m = re.exec(out)))
-		curves.push({ x1: Number(m[1]), x2: Number(m[9]), bottom: Number(m[4]) });
+		curves.push({
+			x1: Number(m[1]),
+			y1: Number(m[2]),
+			side: m[5] == null ? null : Number(m[5]),
+			x2: Number(m[13]),
+			bottom: Number(m[8]),
+		});
 	return curves;
 }
 
@@ -90,6 +100,13 @@ test("parse reads a movement tail and takes it out of the text", () => {
 	const t = tree("[NP t <a>]").children[0];
 	assert.equal(t.value, "t");
 	assert.equal(t.tail, "a");
+});
+
+test("a <a> on its own among a phrase's children makes the phrase the tail", () => {
+	const dp = tree("[DP [D' [D the] [NP dog]] <a>]");
+	assert.equal(dp.tail, "a");
+	assert.equal(dp.children.length, 1);
+	assert.equal(dp.children[0].value, "D'");
 });
 
 test("^ draws a triangle over the text", () => {
@@ -162,6 +179,12 @@ test("empty XPs and heads are marked, but an empty X' isn't", () => {
 	assert.equal(root.children[0].marked, true);
 	assert.equal(root.children[1].marked, false);
 	assert.equal(root.children[2].marked, false);
+});
+
+test("a landing site like [DP.a] isn't marked as empty", () => {
+	const root = tree("[S [DP.a] [DP_i.b] [DP <a>] [VP <b>]]");
+	assert.equal(root.children[0].marked, false);
+	assert.equal(root.children[1].marked, false);
 });
 
 test("a C is marked until it has the features it needs", () => {
@@ -311,4 +334,14 @@ test("movement lines that meet at the same spot sit side by side", () => {
 	assert.ok(from_t && from_null, JSON.stringify(curves));
 	assert.equal(from_t.x2, null_x + 3);
 	assert.equal(from_null.x1, null_x - 3);
+});
+
+test("a phrase's movement line leaves the side of its label and goes down outside it", () => {
+	const out = svg("[TP [DP.a] [T' [T will] [VP [DP [D' [D the] [NP dog]] <a>] [V' [V bark]]]]]");
+	const [curve] = movement_curves(out);
+	const the_y = Number(/<text x="[\d.]+" y="([\d.]+)"[^>]*>the</.exec(out)[1]);
+	assert.ok(curve.y1 < the_y, curve.y1 + " is below " + the_y);
+	assert.ok(curve.side < text_x(out, "the"), curve.side + " is inside the DP");
+	assert.ok(curve.x1 > curve.side && curve.x1 < text_x(out, "the") + 20);
+	assert.ok(curve.bottom < the_y, "the line dips below the DP's words");
 });
