@@ -203,6 +203,16 @@ test("marked nodes are drawn in bold", () => {
 	assert.equal(c.font("12pt serif", "bold 12pt serif"), "bold 12pt serif");
 });
 
+test("a label with nothing under it, like a landing site, is drawn as a label", () => {
+	const str = "[S [DP.a] [VP [V sleeps]]]";
+	assert.equal(tree(str).children[0].font("12pt term", "12pt label"), "12pt label");
+	// Drawn in color, as with Color in Options.
+	s.vert_space = 50;
+	const out = s.go(str, 12, "12pt serif", "12pt serif", 50, 20, true, false, true, true);
+	assert.match(out, /fill="blue"[^>]*>DP</);
+	assert.match(out, /fill="green"[^>]*>sleeps</);
+});
+
 test("a trace t is drawn in italics", () => {
 	const t = tree("[NP t]").children[0];
 	assert.equal(t.font("12pt serif", "12pt serif"), "italic 12pt serif");

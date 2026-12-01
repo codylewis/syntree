@@ -187,7 +187,7 @@ TreeNode.prototype.mark_problems = function () {
 
 TreeNode.prototype.font = function (term_font, nonterm_font) {
 	if (this.marked) return /\bbold\b/.test(nonterm_font) ? nonterm_font : "bold " + nonterm_font;
-	var font = this.has_children ? nonterm_font : term_font;
+	var font = this.bracketed ? nonterm_font : term_font;
 	// A trace is always in italics.
 	if (this.value == "t" && !/\bitalic\b/.test(font)) font = "italic " + font;
 	return font;
@@ -294,7 +294,7 @@ TreeNode.prototype.draw = function (ctx, font_size, term_font, nonterm_font, col
 	ctx.fillStyle = "black";
 	if (color) {
 		ctx.fillStyle = "green";
-		if (this.has_children) ctx.fillStyle = "blue";
+		if (this.bracketed) ctx.fillStyle = "blue";
 	}
 	if (this.marked) ctx.fillStyle = "#d92d20";
 
