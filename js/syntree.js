@@ -464,7 +464,7 @@ MovementLine.prototype.find_intervening_height = function () {
 	);
 };
 
-MovementLine.prototype.draw = function (ctx, font_size, hor_space) {
+MovementLine.prototype.draw = function (ctx, hor_space) {
 	// Where two lines meet, they sit side by side, toward the way each one goes, so they don't
 	// overlap. A line with its spot to itself is in the middle.
 	var shift = this.leftwards ? -3 : 3;
@@ -478,15 +478,14 @@ MovementLine.prototype.draw = function (ctx, font_size, hor_space) {
 	// The line stops at the base of the arrowhead, so it doesn't stick out past the point.
 	ctx.beginPath();
 	if (this.tail.has_children) {
-		// A phrase's branches are right under its label, so its line leaves the side of the label
-		// toward the head and goes down just outside the phrase, in the space before the next one.
+		// A phrase's branches are right under its label, so its line leaves the bottom corner of the
+		// label toward the head and bends down past the edge of the phrase, in the space before the
+		// next one.
 		var t = this.tail;
 		var side = this.leftwards ? -1 : 1;
 		var label_edge = this.leftwards ? t.value_width / 2 : t.value_width / 2 + t.index_width;
-		var start_y = t.y - font_size / 2;
 		tail_x = t.x + side * ((this.leftwards ? t.left_width : t.right_width) + hor_space / 2);
-		ctx.moveTo(t.x + side * (label_edge + 3), start_y);
-		ctx.quadraticCurveTo(tail_x, start_y, tail_x, start_y + font_size);
+		ctx.moveTo(t.x + side * label_edge, t.y + padding_below_text);
 	} else {
 		ctx.moveTo(tail_x, this.tail.y + padding_below_text);
 	}
@@ -739,7 +738,7 @@ function go(
 
 	root.draw(ctx, font_size, term_font, nonterm_font, color, term_lines);
 	for (var i = 0; i < movement_lines.length; i++)
-		if (movement_lines[i].should_draw) movement_lines[i].draw(ctx, font_size, hor_space);
+		if (movement_lines[i].should_draw) movement_lines[i].draw(ctx, hor_space);
 
 	if (as_svg) return ctx.to_svg();
 	// Swap out the image

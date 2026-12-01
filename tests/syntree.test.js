@@ -51,23 +51,20 @@ function svg_height(out) {
 	return Number(/^<svg [^>]*height="([\d.]+)"/.exec(out)[1]);
 }
 
-// The movement lines in an SVG: where each one starts and ends, and how low it dips. A line out
-// of a phrase starts with a turn from the side of its label, and side is the x it goes down at.
+// The movement lines in an SVG: where each one starts and ends, how low it dips, and the x it
+// bends down at.
 function movement_curves(out) {
 	const curves = [];
 	const n = "([\\d.-]+)";
-	const re = new RegExp(
-		`<path d="M${n} ${n}(?:Q${n} ${n} ${n} ${n})?Q${n} ${n} ${n} ${n}Q${n} ${n} ${n} ${n}"`,
-		"g"
-	);
+	const re = new RegExp(`<path d="M${n} ${n}Q${n} ${n} ${n} ${n}Q${n} ${n} ${n} ${n}"`, "g");
 	let m;
 	while ((m = re.exec(out)))
 		curves.push({
 			x1: Number(m[1]),
 			y1: Number(m[2]),
-			side: m[5] == null ? null : Number(m[5]),
-			x2: Number(m[13]),
-			bottom: Number(m[8]),
+			side: Number(m[3]),
+			x2: Number(m[9]),
+			bottom: Number(m[4]),
 		});
 	return curves;
 }
@@ -346,7 +343,7 @@ test("movement lines that meet at the same spot sit side by side", () => {
 	assert.equal(from_null.x1, null_x - 3);
 });
 
-test("a phrase's movement line leaves the side of its label and goes down outside it", () => {
+test("a phrase's movement line leaves the side of its label and bends down outside it", () => {
 	const out = svg("[TP [DP.a] [T' [T will] [VP [DP [D' [D the] [NP dog]] <a>] [V' [V bark]]]]]");
 	const [curve] = movement_curves(out);
 	const the_y = Number(/<text x="[\d.]+" y="([\d.]+)"[^>]*>the</.exec(out)[1]);
