@@ -410,7 +410,9 @@
 									missing. Use Copy tree to paste the tree into a document, or
 									Copy link to share it. To save it as a file, right-click the
 									tree and choose "Save image as", or turn on Download SVG in
-									Options for a file that stays sharp at any size. Add ^ to a label,
+									Options for a file that stays sharp at any size. While there's
+									an error or warning, Copy tree and right-clicking the tree are
+									turned off until it's fixed. Add ^ to a label,
 									as in NP^, to draw a triangle over its words. Write NP_i, NP_1
 									or DP_*i/j to draw an index. For a movement line, mark where the
 									phrase lands with a name, as in NP.a, and write &lt;a&gt; where it
@@ -506,9 +508,30 @@
 						<button type="button" id="download-svg" class="btn btn-sm btn-light d-none">
 							Download SVG
 						</button>
-						<button type="button" id="copy-tree" class="btn btn-sm btn-light">
-							Copy tree
-						</button>
+						<span id="copy-tree-wrap" class="d-inline-block">
+							<button type="button" id="copy-tree" class="btn btn-sm btn-light">
+								Copy tree
+							</button>
+						</span>
+					</div>
+				</div>
+			</div>
+			<div class="toast-container position-fixed top-0 start-50 translate-middle-x p-3">
+				<div
+					id="tree-toast"
+					class="toast align-items-center bg-info-subtle text-info-emphasis border-info-subtle"
+					role="status"
+					aria-live="polite"
+					aria-atomic="true"
+				>
+					<div class="d-flex">
+						<div class="toast-body"></div>
+						<button
+							type="button"
+							class="btn-close me-2 m-auto"
+							data-bs-dismiss="toast"
+							aria-label="Close"
+						></button>
 					</div>
 				</div>
 			</div>
@@ -523,6 +546,9 @@
 			// The arguments the current tree was drawn with, so it can be drawn again as SVG.
 			var last_tree = null;
 			var last_drawn = null;
+			// The input's errors and warnings, which keep the tree from being copied or right-clicked
+			// until they're fixed.
+			var blocking = [];
 
 			function handler() {
 				highlight_brackets();
@@ -554,6 +580,12 @@
 					var str = document.getElementById("i").value;
 					var problems = check_input(str);
 					show_status(problems);
+					set_blocking(
+						problems.filter(function (p) {
+							return p.level == "error" || p.level == "warning";
+						})
+					);
+					$("#copy-tree").prop("disabled", blocking.length > 0 || !last_drawn);
 					var problem = problems[0];
 					if (problem && problem.level == "empty") {
 						$("#image-goes-here")
@@ -584,9 +616,12 @@
 					last_drawn = key;
 					$("#image-goes-here").empty();
 					$("#image-goes-here").append(img);
-					$("#copy-tree, #download-svg").prop("disabled", false);
+					$("#copy-tree").prop("disabled", blocking.length > 0);
+					$("#download-svg").prop("disabled", false);
 				} catch (err) {
 					if (debug) console.error(err);
+					set_blocking([{ level: "error" }]);
+					$("#copy-tree").prop("disabled", true);
 					if (err == "canvas")
 						show_status({ level: "error", text: "This browser can't draw trees." });
 					else
@@ -899,6 +934,37 @@
 					var slider = document.getElementById($(this).attr("for"));
 					$(this).text(slider.value + " " + $(slider).attr("data-unit"));
 				});
+			}
+
+			// What needs fixing, e.g. "the warning" or "the errors and warnings".
+			function blocking_text() {
+				var count = { error: 0, warning: 0 };
+				blocking.forEach(function (p) {
+					count[p.level]++;
+				});
+				var parts = [];
+				if (count.error) parts.push(count.error == 1 ? "error" : "errors");
+				if (count.warning) parts.push(count.warning == 1 ? "warning" : "warnings");
+				return "the " + parts.join(" and ");
+			}
+
+			// Keeps the errors and warnings, and gives the disabled Copy tree a tooltip saying why.
+			// A disabled button gets no mouse events, so the tooltip is on a wrapper, which can be
+			// focused only while the button can't.
+			function set_blocking(problems) {
+				blocking = problems;
+				var wrap = document.getElementById("copy-tree-wrap");
+				var tip = bootstrap.Tooltip.getOrCreateInstance(wrap, { title: "Copy tree" });
+				if (blocking.length > 0) {
+					// Updates the tooltip in place if it's showing.
+					tip.setContent({ ".tooltip-inner": "Fix " + blocking_text() + " to copy the tree." });
+					tip.enable();
+					$(wrap).attr("tabindex", "0");
+				} else {
+					tip.hide();
+					tip.disable();
+					$(wrap).removeAttr("tabindex");
+				}
 			}
 
 			// Briefly replace a button's label, e.g. with "Copied".
@@ -1366,6 +1432,13 @@
 					return false;
 				});
 				$("#copy-tree").click(copy_tree);
+				$("#image-goes-here").on("contextmenu", function (e) {
+					if (blocking.length == 0) return;
+					e.preventDefault();
+					var toast = document.getElementById("tree-toast");
+					$(toast).find(".toast-body").text("Fix " + blocking_text() + " to right-click the tree.");
+					bootstrap.Toast.getOrCreateInstance(toast, { delay: 3000 }).show();
+				});
 				$("#download-svg").click(download_svg);
 				$("#show-download-svg").change(function () {
 					$("#download-svg").toggleClass("d-none", !this.checked);
