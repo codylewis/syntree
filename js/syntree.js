@@ -98,6 +98,45 @@ function missing_features(features, embedded) {
 	return { Q: !features.Q, finite: embedded && !features.finite };
 }
 
+// Where each topmost VP, one with no VP above it, starts in str, if it's missing a lower VP or a
+// V_active or V_passive somewhere inside it. A CP starts afresh, so a VP in an embedded clause is
+// checked on its own and doesn't count for the VP above the clause. A VP drawn as a triangle, like [VP^ eats it], has
+// nothing inside it to check, so it's left alone. str has its features hidden, so its brackets are
+// the tree's.
+function vps_missing_voice(str) {
+	var node = /\[([^\s\[\]]*)|\]/g;
+	var open = [];
+	var starts = [];
+	var m;
+	while ((m = node.exec(str))) {
+		if (m[0] == "]") {
+			var done = open.pop();
+			if (done && done.top && !(done.vp && done.voice)) starts.push(done.start);
+			continue;
+		}
+		var name = m[1].replace(/_\uE002*[\uE000\uE003][^\uE001]*\uE001/, "").replace(/\^/, "");
+		var base = name.replace(/(?:[_.][^\s\[\]_.]*)+$/, "");
+		var voice = base == "V" && /_(?:active|passive)(?=[_.]|$)/i.test(name);
+		var top = null;
+		for (var i = open.length - 1; i >= 0 && !top && !open[i].clause; i--)
+			if (open[i].top) top = open[i];
+		if (top) {
+			if (base == "VP") top.vp = true;
+			if (voice) top.voice = true;
+		}
+		var top_vp = base == "VP" && !top && m[1].indexOf("^") == -1;
+		open.push({ start: m.index, top: top_vp, clause: base == "CP", vp: false, voice: false });
+	}
+	// Brackets left open are closed at the end, as the tree does.
+	while (open.length > 0) {
+		var done = open.pop();
+		if (done.top && !(done.vp && done.voice)) starts.push(done.start);
+	}
+	return starts.sort(function (a, b) {
+		return a - b;
+	});
+}
+
 function TreeNode() {
 	this.value = null;
 	this.index = null; // An index like the 1 in NP_1 or a feature, drawn as a subscript after the value.

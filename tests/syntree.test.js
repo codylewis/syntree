@@ -136,6 +136,27 @@ test("missing_features wants Q always and finite only when embedded", () => {
 	assert.deepEqual({ ...s.missing_features({ Q: "+" }, true) }, { Q: false, finite: true });
 });
 
+test("vps_missing_voice wants a lower VP and a V_active or V_passive in a topmost VP", () => {
+	const missing = (str) => [...s.vps_missing_voice(s.hide_draft_features(str))];
+	assert.deepEqual(missing("[S [NP Alice] [VP [V' [V_active ∅] [VP [V' [V eat]]]]]]"), []);
+	assert.deepEqual(missing("[VP [V' [V go] [VP [V' [V_passive.a been] [V eaten]]]]]"), []);
+	assert.deepEqual(missing("[VP [V' [V_Active ∅] [VP sleep]]]"), []);
+	// No lower VP, then no V_active or V_passive.
+	assert.deepEqual(missing("[S [NP Alice] [VP [V' [V_active ∅] [DP it]]]]"), [14]);
+	assert.deepEqual(missing("[VP [V' [V ∅] [VP [V eat]]]]"), [0]);
+	// V_activeX isn't V_active, and a lower VP isn't checked on its own.
+	assert.deepEqual(missing("[VP [V_activeX ∅] [VP [V_active eat]]]"), []);
+	assert.deepEqual(missing("[VP [V_activeX ∅] [VP [V eat]]]"), [0]);
+	// Each topmost VP is checked, and unclosed ones too.
+	assert.deepEqual(missing("[S [VP [V_active ∅] [VP x]] [CP [C_[+Q] that] [VP [V y]"), [46]);
+	assert.deepEqual(missing("[S [NP Alice]]"), []);
+	// A VP in an embedded CP is checked on its own and doesn't count for the VP above it.
+	assert.deepEqual(missing("[VP [V_active ∅] [CP [C that] [S [NP x] [VP [V y]]]]]"), [0, 40]);
+	assert.deepEqual(missing("[VP [V say] [CP [C that] [S [NP x] [VP [V_active ∅] [VP [V y]]]]]]"), [0]);
+	// A triangle has nothing inside it to check.
+	assert.deepEqual(missing("[S [NP Alice] [VP^ eats the cake]]"), []);
+});
+
 test("empty XPs and heads are marked, but an empty X' isn't", () => {
 	const root = tree("[S [D ] [N' ] [NP wug]]");
 	assert.equal(root.children[0].marked, true);

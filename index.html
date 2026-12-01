@@ -57,8 +57,11 @@
 [S
   [NP This]
   [VP
-    [V is]
-    [^NP a wug]
+    [V_active ∅]
+    [VP
+      [V is]
+      [^NP a wug]
+    ]
   ]
 ]</textarea
 							>
@@ -459,10 +462,10 @@
 										<button
 											type="button"
 											class="example"
-											data-example="[S[NP[N Alice]][VP[V is][NP[N'[N a student][PP^ of physics"
+											data-example="[S[NP[N Alice]][VP[V_active ∅][VP[V is][NP[N'[N a student][PP^ of physics"
 										>
-											[S[NP[N Alice]][VP[V is][NP[N'[N a student][PP^ of
-											physics
+											[S[NP[N Alice]][VP[V_active ∅][VP[V is][NP[N'[N a
+											student][PP^ of physics
 										</button>
 									</li>
 									<li>
@@ -478,10 +481,11 @@
 										<button
 											type="button"
 											class="example"
-											data-example="[CP [NP^_1.a What] [C' [C.b did] [IP_2 [NP^ you] [I' [I tr&lt;b&gt;] [VP [V' [V eat] tr&lt;a&gt;]]]]]]"
+											data-example="[CP [NP^_1.a What] [C' [C.b did] [IP_2 [NP^ you] [I' [I tr&lt;b&gt;] [VP [V_active ∅] [VP [V' [V eat] tr&lt;a&gt;]]]]]]]"
 										>
 											[CP [NP^_1.a What] [C' [C.b did] [IP_2 [NP^ you] [I' [I
-											tr&lt;b&gt;] [VP [V' [V eat] tr&lt;a&gt;]]]]]]
+											tr&lt;b&gt;] [VP [V_active ∅] [VP [V' [V eat]
+											tr&lt;a&gt;]]]]]]]
 										</button>
 									</li>
 								</ul>
@@ -784,6 +788,22 @@
 							"C' on " +
 							line_list(blank_lines) +
 							" needs a complement after its C head, e.g. \\TPDP.",
+					});
+
+				// A topmost VP needs a lower VP and a V_active or V_passive somewhere inside it.
+				var voice_lines = [];
+				vps_missing_voice(drafts).forEach(function (start) {
+					var at = text.substring(0, start).split("\n").length;
+					if (voice_lines.indexOf(at) == -1) voice_lines.push(at);
+				});
+				if (voice_lines.length > 0)
+					problems.push({
+						level: "warning",
+						lines: true,
+						text:
+							"VP on " +
+							line_list(voice_lines) +
+							" needs a VP inside it and a V_active or V_passive, e.g. [VP [V' [V_active ∅] [VP ...]]].",
 					});
 
 				// Movement lines point to names like the a in NP.a.
