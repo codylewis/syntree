@@ -827,7 +827,8 @@
 							" needs a complement after its C head, e.g. \\TPDP.",
 					});
 
-				// A topmost VP needs a lower VP and a V_active or V_passive somewhere inside it.
+				// A topmost VP needs a lower VP and a V_active or V_passive somewhere inside it, unless
+				// its head is a raising word like seems or likely that takes a clause.
 				var voice_lines = [];
 				vps_missing_voice(drafts).forEach(function (start) {
 					var at = text.substring(0, start).split("\n").length;
@@ -840,7 +841,7 @@
 						text:
 							"VP on " +
 							line_list(voice_lines) +
-							" needs a VP inside it and a V_active or V_passive, e.g. [VP [V' [V_active ∅] [VP ...]]].",
+							" needs a VP inside it and a V_active or V_passive, e.g. [VP [V' [V_active ∅] [VP ...]]], unless its head is a raising word like seems or likely that takes a clause.",
 					});
 
 				// Movement lines point to names like the a in NP.a.

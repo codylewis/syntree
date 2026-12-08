@@ -101,17 +101,21 @@ function missing_features(features, embedded) {
 // Where each topmost VP, one with no VP above it, starts in str, if it's missing a lower VP or a
 // V_active or V_passive somewhere inside it. A CP starts afresh, so a VP in an embedded clause is
 // checked on its own and doesn't count for the VP above the clause. A VP drawn as a triangle, like [VP^ eats it], has
-// nothing inside it to check, so it's left alone. str has its features hidden, so its brackets are
-// the tree's.
+// nothing inside it to check, so it's left alone, and so is one whose V or A head is a raising word
+// like seems or likely and that takes a clause, a CP or TP on the same spine, since a raising
+// predicate has no voice. Without the clause, as in It happened or It was believed, the VP is
+// checked as usual. str has its features hidden, so its brackets are the tree's.
+var no_voice_words = /^(?:seem|seems|seemed|appear|appears|appeared|happen|happens|happened|tend|tends|tended|likely|unlikely|certain|sure|believed)$/i;
+
 function vps_missing_voice(str) {
-	var node = /\[([^\s\[\]]*)|\]/g;
+	var node = /\[([^\s\[\]]*)([^\[\]]*)|\]/g;
 	var open = [];
 	var starts = [];
 	var m;
 	while ((m = node.exec(str))) {
 		if (m[0] == "]") {
 			var done = open.pop();
-			if (done && done.top && !(done.vp && done.voice)) starts.push(done.start);
+			if (done && done.top && !(done.raising && done.clausal) && !(done.vp && done.voice)) starts.push(done.start);
 			continue;
 		}
 		var name = m[1].replace(/_\uE002*[\uE000\uE003][^\uE001]*\uE001/, "").replace(/\^/, "");
@@ -123,14 +127,26 @@ function vps_missing_voice(str) {
 		if (top) {
 			if (base == "VP") top.vp = true;
 			if (voice) top.voice = true;
+			// Only a V or A on the VP's own verbal or adjectival spine counts, not one inside an NP
+			// or DP like the likely in [DP the [NP [AP [A likely]] [N winner]]].
+			var parent = open[open.length - 1];
+			var on_spine = parent.top || parent.spine;
+			var raising = (base == "V" || base == "A") && on_spine && m[2].split(/\s+/).some(function (word) {
+				return no_voice_words.test(word);
+			});
+			if (raising) top.raising = true;
+			// The clause a raising word takes, like the CP in [V' [V seems] [CP ...]].
+			if (on_spine && (base == "CP" || base == "TP")) top.clausal = true;
 		}
 		var top_vp = base == "VP" && !top && m[1].indexOf("^") == -1;
-		open.push({ start: m.index, top: top_vp, clause: base == "CP", vp: false, voice: false });
+		var up = open[open.length - 1];
+		var spine = !!top && !!up && (up.top || up.spine) && /^(?:VP|V'|AP|A')$/.test(base);
+		open.push({ start: m.index, top: top_vp, clause: base == "CP", vp: false, voice: false, raising: false, clausal: false, spine: spine });
 	}
 	// Brackets left open are closed at the end, as the tree does.
 	while (open.length > 0) {
 		var done = open.pop();
-		if (done.top && !(done.vp && done.voice)) starts.push(done.start);
+		if (done.top && !(done.raising && done.clausal) && !(done.vp && done.voice)) starts.push(done.start);
 	}
 	return starts.sort(function (a, b) {
 		return a - b;

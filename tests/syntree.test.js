@@ -169,6 +169,19 @@ test("vps_missing_voice wants a lower VP and a V_active or V_passive in a topmos
 	assert.deepEqual(missing("[VP [V say] [CP [C that] [S [NP x] [VP [V_active ∅] [VP [V y]]]]]]"), [0]);
 	// A triangle has nothing inside it to check.
 	assert.deepEqual(missing("[S [NP Alice] [VP^ eats the cake]]"), []);
+	// A raising V or A head like seems or likely has no voice, so its VP is left alone.
+	assert.deepEqual(missing("[VP [V' [V seems] [CP [C ∅] [TP [T to] [VP [V' [V_active ∅] [VP [V win]]]]]]]]"), []);
+	assert.deepEqual(missing("[VP [V' [V is] [AP [A' [A likely] [CP [C ∅] [TP [T to] [VP [V' [V_active ∅] [VP [V win]]]]]]]]]]"), []);
+	assert.deepEqual(missing("[VP [V' [V is <b>] [VP [V' [V believed]] [CP [C ∅] [TP [T to] [VP [V' [V_passive been] [VP [V seen]]]]]]]]]"), []);
+	// A raising word in the embedded clause doesn't excuse the VP above it, and a seemly V isn't seems.
+	assert.deepEqual(missing("[VP [V say] [CP [C that] [S [NP x] [VP [V seems] [CP [C ∅]]]]]]"), [0]);
+	assert.deepEqual(missing("[VP [V' [V seemsX] [VP [V go]]]]"), [0]);
+	// A raising adjective inside an object, like the likely winner, doesn't excuse the VP.
+	assert.deepEqual(missing("[VP [V' [V met] [DP [D the] [NP [AP [A likely]] [N winner]]]]]"), [0]);
+	// A raising word only counts when it takes a clause, so It happened or It was believed is checked.
+	assert.deepEqual(missing("[VP [V' [V happened]]]"), [0]);
+	assert.deepEqual(missing("[VP [V' [V was] [VP [V' [V believed]]]]]"), [0]);
+	assert.deepEqual(missing("[VP [V' [V happened] [PP [P' [P to] [DP me]]]]]"), [0]);
 });
 
 test("empty XPs and heads are marked, but an empty X' isn't", () => {
