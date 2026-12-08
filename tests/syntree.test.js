@@ -173,6 +173,13 @@ test("vps_missing_voice wants a lower VP and a V_active or V_passive in a topmos
 	assert.deepEqual(missing("[VP [V' [V seems] [CP [C ∅] [TP [T to] [VP [V' [V_active ∅] [VP [V win]]]]]]]]"), []);
 	assert.deepEqual(missing("[VP [V' [V is] [AP [A' [A likely] [CP [C ∅] [TP [T to] [VP [V' [V_active ∅] [VP [V win]]]]]]]]]]"), []);
 	assert.deepEqual(missing("[VP [V' [V is <b>] [VP [V' [V believed]] [CP [C ∅] [TP [T to] [VP [V' [V_passive been] [VP [V seen]]]]]]]]]"), []);
+	// Believed counts only with a form of be above it, so active believed that still needs voice.
+	assert.deepEqual(missing("[VP [V' [V believed] [CP [C' [C that] [TP x]]]]]"), [0]);
+	assert.deepEqual(missing("[VP [V' [V_active ∅] [VP [V' [V believed] [CP [C' [C that] [TP x]]]]]]]"), []);
+	assert.deepEqual(missing("[VP [V' [V was] [VP [V' [V believed] [CP [C' [C ∅] [TP x]]]]]]]"), []);
+	// A raising word's TP complement is still checked on its own.
+	assert.deepEqual(missing("[VP [V' [V seems] [TP [T to] [VP [V' [V win]]]]]]"), [29]);
+	assert.deepEqual(missing("[VP [V' [V tends] [TP [T to] [VP [V' [V_active ∅] [VP [V win]]]]]]]"), []);
 	// A raising word in the embedded clause doesn't excuse the VP above it, and a seemly V isn't seems.
 	assert.deepEqual(missing("[VP [V say] [CP [C that] [S [NP x] [VP [V seems] [CP [C ∅]]]]]]"), [0]);
 	assert.deepEqual(missing("[VP [V' [V seemsX] [VP [V go]]]]"), [0]);
