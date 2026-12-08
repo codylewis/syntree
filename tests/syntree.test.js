@@ -177,6 +177,8 @@ test("vps_missing_voice wants a lower VP and a V_active or V_passive in a topmos
 	assert.deepEqual(missing("[VP [V' [V believed] [CP [C' [C that] [TP x]]]]]"), [0]);
 	assert.deepEqual(missing("[VP [V' [V_active ∅] [VP [V' [V believed] [CP [C' [C that] [TP x]]]]]]]"), []);
 	assert.deepEqual(missing("[VP [V' [V was] [VP [V' [V believed] [CP [C' [C ∅] [TP x]]]]]]]"), []);
+	assert.deepEqual(missing("[VP [V' [V is] [VP [V' [V rumored]] [CP [C' [C ∅] [TP x]]]]]]"), []);
+	assert.deepEqual(missing("[VP [V' [V rumored] [CP [C' [C that] [TP x]]]]]"), [0]);
 	// A raising word's TP complement is still checked on its own.
 	assert.deepEqual(missing("[VP [V' [V seems] [TP [T to] [VP [V' [V win]]]]]]"), [29]);
 	assert.deepEqual(missing("[VP [V' [V tends] [TP [T to] [VP [V' [V_active ∅] [VP [V win]]]]]]]"), []);

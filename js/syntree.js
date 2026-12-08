@@ -104,11 +104,11 @@ function missing_features(features, embedded) {
 // nothing inside it to check, so it's left alone, and so is one whose V or A head is a raising word
 // like seems or likely and that takes a clause, a CP or TP on the same spine, since a raising
 // predicate has no voice. Without the clause, as in It happened or It was believed, the VP is
-// checked as usual. A passive raising word like believed counts only with a form of be above it
+// checked as usual. A passive raising word like believed or rumored counts only with a form of be above it
 // on the spine, as in is believed to, since active believed, as in I believed that, has voice.
 // str has its features hidden, so its brackets are the tree's.
 var no_voice_words = /^(?:seem|seems|seemed|appear|appears|appeared|happen|happens|happened|tend|tends|tended|likely|unlikely|certain|sure)$/i;
-var passive_raising_words = /^(?:believed)$/i;
+var passive_raising_words = /^(?:believed|rumored)$/i;
 var be_words = /^(?:is|was|are|were|am|be|been|being)$/i;
 
 function vps_missing_voice(str) {
