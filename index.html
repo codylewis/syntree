@@ -499,6 +499,14 @@
 				</div>
 			</div>
 
+			<div
+				id="splitter"
+				role="separator"
+				aria-orientation="vertical"
+				aria-label="Resize editor"
+				tabindex="0"
+			></div>
+
 			<div id="tree-panel">
 				<div id="image-goes-here"></div>
 				<div id="tree-footer">
@@ -903,6 +911,60 @@
 						);
 					el.append(box);
 				}
+			}
+
+			// On wide screens the editor column can be dragged wider or narrower by the bar
+			// between it and the tree, or moved with the arrow keys once the bar has focus.
+			// Double-clicking puts it back. The width is kept in localStorage.
+			function set_panels_width(width, save) {
+				var panels = document.getElementById("panels");
+				var max = document.getElementById("layout").clientWidth - 300;
+				width = width == null ? null : Math.round(Math.max(300, Math.min(width, max)));
+				if (width == null) panels.style.removeProperty("--panels-width");
+				else panels.style.setProperty("--panels-width", width + "px");
+				// A new width rewraps the text, which can change the editor's height.
+				fit_editor(true);
+				try {
+					if (save && width == null) localStorage.removeItem("panels-width");
+					else if (save) localStorage.setItem("panels-width", width);
+				} catch (err) {}
+			}
+
+			function init_splitter() {
+				var splitter = document.getElementById("splitter");
+				var panels = document.getElementById("panels");
+				try {
+					var saved = localStorage.getItem("panels-width");
+					// Not clamped, since the page may be loading narrow.
+					if (saved) panels.style.setProperty("--panels-width", parseFloat(saved) + "px");
+				} catch (err) {}
+				// The editor column is on the right, so its width is measured from the right edge.
+				function drag(e) {
+					var right = panels.getBoundingClientRect().right;
+					set_panels_width(right - e.clientX - splitter.offsetWidth / 2, false);
+				}
+				splitter.addEventListener("pointerdown", function (e) {
+					if (e.button != 0) return;
+					e.preventDefault();
+					splitter.setPointerCapture(e.pointerId);
+					splitter.classList.add("dragging");
+					splitter.addEventListener("pointermove", drag);
+				});
+				splitter.addEventListener("lostpointercapture", function () {
+					splitter.removeEventListener("pointermove", drag);
+					splitter.classList.remove("dragging");
+					set_panels_width(panels.offsetWidth, true);
+				});
+				splitter.addEventListener("dblclick", function () {
+					set_panels_width(null, true);
+				});
+				splitter.addEventListener("keydown", function (e) {
+					var step = e.shiftKey ? 50 : 10;
+					if (e.key == "ArrowLeft") set_panels_width(panels.offsetWidth + step, true);
+					else if (e.key == "ArrowRight") set_panels_width(panels.offsetWidth - step, true);
+					else return;
+					e.preventDefault();
+				});
 			}
 
 			// Every control in Options is kept in localStorage under "options", by id: a checkbox
@@ -1364,6 +1426,7 @@
 				} catch (err) {}
 
 				load_options();
+				init_splitter();
 				$("#download-svg").toggleClass("d-none", !$("#show-download-svg").prop("checked"));
 				$("#remove-bars").toggleClass("d-none", !$("#show-remove-bars").prop("checked"));
 				show_slider_values();

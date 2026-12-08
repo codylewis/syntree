@@ -58,8 +58,31 @@ body {
 	gap: 10px;
 }
 #panels {
-	flex: 0 0 500px;
+	flex: 0 0 var(--panels-width, 500px);
 	min-width: 0;
+}
+/* The gaps on either side of the bar would double the space between the panels, so it pulls
+   them back in. Only wide screens show it, since narrow ones stack the panels. */
+#splitter {
+	display: none;
+	flex: 0 0 10px;
+	margin: 0 -10px;
+	align-self: stretch;
+	cursor: col-resize;
+	touch-action: none;
+	border-radius: 3px;
+}
+#splitter:hover,
+#splitter:focus-visible,
+#splitter.dragging {
+	background: linear-gradient(var(--bs-border-color), var(--bs-border-color)) center / 3px
+		100% no-repeat;
+	outline: none;
+}
+@media not all and (max-width: 1060px) {
+	#splitter {
+		display: block;
+	}
 }
 #tree-panel {
 	position: relative;
